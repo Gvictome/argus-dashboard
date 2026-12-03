@@ -137,7 +137,8 @@ export function cleanSync(x: unknown): SyncRecord | string {
   if (!x || typeof x !== "object") return "body must be an object";
   const r = x as SyncRecord;
   if (!Number.isInteger(r.round) || r.round < 1 || r.round > 10_000) return "round must be a positive integer";
-  if (!Number.isInteger(r.prevRound) || r.prevRound !== r.round - 1) return "prevRound must be round - 1";
+  // Any earlier round: the COCO gate skips rejected rounds, so round 4 can start from round 1.
+  if (!Number.isInteger(r.prevRound) || r.prevRound < 0 || r.prevRound >= r.round) return "prevRound must be an earlier round";
   if (r.tests !== undefined && !Array.isArray(r.tests)) return "tests must be a list";
   if (r.nodes !== undefined && (typeof r.nodes !== "object" || r.nodes === null || Array.isArray(r.nodes))) {
     return "nodes must be an object";

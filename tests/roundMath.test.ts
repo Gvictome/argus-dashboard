@@ -39,7 +39,8 @@ test("cleanSync drops the human-label test and rejects bad rounds", () => {
   assert.ok(typeof ok !== "string");
   assert.deepEqual(ok.tests!.map((t) => t.test), ["own"]);
   assert.equal(typeof cleanSync({ round: 0, prevRound: -1 }), "string");
-  assert.equal(typeof cleanSync({ round: 3, prevRound: 1 }), "string");
+  assert.equal(typeof cleanSync({ round: 3, prevRound: 3 }), "string");
+  assert.equal(typeof cleanSync({ round: 4, prevRound: 1 }), "object"); // gate skipped rejected rounds 2-3
   assert.equal(typeof cleanSync(null), "string");
 });
 

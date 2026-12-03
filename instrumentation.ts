@@ -9,4 +9,6 @@ export async function register() {
   startAlertWatcher();
   const { startRoundSaver } = await import("@/lib/fl/saver");
   startRoundSaver();
+  const { startRunner } = await import("@/lib/fl/runnerProcess");
+  startRunner();
 }
