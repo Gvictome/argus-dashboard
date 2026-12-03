@@ -320,8 +320,22 @@ export function eventSnapshotUrl(id: number, nodeId?: string): string {
 }
 
 /** The H.264 clip the node kept for a priority-1 event. */
-export function eventClipUrl(id: number): string {
-  return `${PROXY_BASE}/events/${id}/clip`;
+export function eventClipUrl(id: number, nodeId?: string): string {
+  return withNode(`${PROXY_BASE}/events/${id}/clip`, nodeId);
+}
+
+// A node's whole event log is a few MB (Node A holds ~6,700 events), so it
+// gets longer than the usual read timeout.
+const HISTORY_TIMEOUT_MS = 30_000;
+/** Enough for every event a node keeps. */
+export const HISTORY_LIMIT = 50_000;
+
+/** Every event one node holds (GET /api/events?limit=N). */
+export function fetchEventHistory<T>(nodeId: string, signal?: AbortSignal): Promise<T[]> {
+  const timeout = AbortSignal.timeout(HISTORY_TIMEOUT_MS);
+  return apiFetch<T[]>(withNode(`/events?limit=${HISTORY_LIMIT}`, nodeId), {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
 }
 
 /** The thermal window as a CSV download, for soak-test records. */

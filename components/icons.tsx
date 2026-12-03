@@ -120,6 +120,14 @@ export const LogoMark = (props: IconProps) => (
   </Icon>
 );
 
+export const HistoryIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+    <path d="M3.5 4v4h4" />
+    <path d="M12 7.5V12l3 2" />
+  </Icon>
+);
+
 export const PowerIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3.5v8" />

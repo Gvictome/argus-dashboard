@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   BellIcon,
   CollapseIcon,
+  HistoryIcon,
   LogoMark,
   LogoutIcon,
   MoreIcon,
@@ -30,6 +31,7 @@ import {
 const LINKS = [
   { href: "/dashboard", label: "Overview", Icon: OverviewIcon },
   { href: "/dashboard/alerts", label: "Alerts", Icon: BellIcon },
+  { href: "/dashboard/history", label: "History", Icon: HistoryIcon },
   { href: "/dashboard/federated", label: "Federated", Icon: NetworkIcon },
   { href: "/dashboard/controls", label: "Controls", Icon: PowerIcon },
   { href: "/dashboard/thermal", label: "Thermal", Icon: ThermometerIcon },
