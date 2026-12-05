@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyFilter, countByClass, defaultRange, fromLocalInput, pageOf, statusesOf, toLocalInput,
+  applyFilter, countByClass, defaultRange, hasClip, mergeArchive, fromLocalInput, pageOf, statusesOf, toLocalInput,
   type HistoryEvent,
 } from "../lib/history.ts";
 
@@ -57,11 +57,22 @@ test("local input round-trips and rejects junk", () => {
   assert.equal(fromLocalInput("12/02/2026"), null);
 });
 
-test("default range is 48 hours ending at the current minute", () => {
+test("default range starts at 2026-11-29 00:00 and ends at the current minute", () => {
   const now = new Date(2026, 11, 3, 13, 20, 15).getTime();
   const { from, to } = defaultRange(now);
-  assert.equal(to - from + 1, 48 * 3_600_000);
+  assert.equal(toLocalInput(from), "2026-11-29T00:00");
   assert.equal(toLocalInput(to), "2026-12-03T13:20");
+});
+
+test("default range never starts later than 48 hours back", () => {
+  const now = new Date(2027, 0, 10, 8, 0, 0).getTime();
+  const { from } = defaultRange(now);
+  assert.equal(toLocalInput(from), "2026-11-29T00:00");
+});
+
+test("an archived clip counts as a clip", () => {
+  assert.equal(hasClip({ ...EVENTS[0], clip: null, archiveClip: "/api/history/archive?file=x.mp4" }), true);
+  assert.equal(hasClip({ ...EVENTS[0], clip: null, archiveClip: null }), false);
 });
 
 test("statuses are distinct and sorted", () => {
@@ -72,4 +83,13 @@ test("pages clamp to the last page", () => {
   const items = Array.from({ length: 10 }, (_, i) => i);
   assert.deepEqual(pageOf(items, 5, 4), { items: [8, 9], page: 2, pages: 3 });
   assert.deepEqual(pageOf([], 0, 4), { items: [], page: 0, pages: 1 });
+});
+
+test("archived clips merge in, except near a node event that still has its clip", () => {
+  const node = [{ ...EVENTS[0], id: 1, ts: "2026-11-30T06:12:20Z", clip: "a.mp4" }];
+  const archive = [
+    { ...EVENTS[0], id: -1, ts: "2026-11-30T06:12:18Z", clip: null, archiveClip: "/x1" },
+    { ...EVENTS[0], id: -2, ts: "2026-11-29T10:00:00Z", clip: null, archiveClip: "/x2" },
+  ];
+  assert.deepEqual(mergeArchive(node, archive).map((e) => e.id), [1, -2]);
 });

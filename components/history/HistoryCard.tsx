@@ -23,7 +23,7 @@ export function classColor(cls: string): string {
 
 export function HistoryCard({ event, nodeId }: { event: HistoryEvent; nodeId: string }) {
   const [stillMissing, setStillMissing] = useState(false);
-  const snapshot = eventSnapshotUrl(event.id, nodeId);
+  const snapshot = event.archiveClip ? (event.archiveSnapshot ?? undefined) : eventSnapshotUrl(event.id, nodeId);
   const clip = hasClip(event);
 
   return (
@@ -38,7 +38,7 @@ export function HistoryCard({ event, nodeId }: { event: HistoryEvent; nodeId: st
             preload="none"
             playsInline
             poster={stillMissing ? undefined : snapshot}
-            src={eventClipUrl(event.id, nodeId)}
+            src={event.archiveClip ?? eventClipUrl(event.id, nodeId)}
           />
         ) : stillMissing ? (
           <div className="flex h-full items-center justify-center text-xs text-muted">No snapshot</div>
@@ -53,7 +53,7 @@ export function HistoryCard({ event, nodeId }: { event: HistoryEvent; nodeId: st
           />
         )}
         <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-background/80 px-2 py-0.5 font-mono text-[11px] text-foreground">
-          {clip ? "clip" : "still"}
+          {event.archiveClip ? "clip (PC archive)" : clip ? "clip" : "still"}
         </span>
       </div>
       <div className="space-y-1 px-3 py-2.5 text-xs">

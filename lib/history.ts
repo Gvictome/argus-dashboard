@@ -17,6 +17,10 @@ export interface HistoryEvent {
   confirmed: number;
   snapshot?: string | null;
   clip?: string | null;
+  /** Console-served copy of a clip the node no longer has (PC archive). */
+  archiveClip?: string | null;
+  /** Console-served still for an archived clip. */
+  archiveSnapshot?: string | null;
 }
 
 export interface HistoryFilter {
@@ -32,6 +36,8 @@ export interface HistoryFilter {
 }
 
 export const DEFAULT_RANGE_HOURS = 48;
+/** Gio, 2026-12-04: History opens on everything from 2026-11-29 (local) on. */
+export const HISTORY_START_MS = new Date(2026, 10, 29, 0, 0).getTime();
 const HOUR_MS = 3_600_000;
 
 /** The value a datetime-local input wants for this instant, in local time. */
@@ -50,14 +56,16 @@ export function fromLocalInput(value: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
-/** The default window: the last 48 hours, to the end of the current minute. */
+/** The default window: from 2026-11-29 00:00 local (or the last 48 hours if
+ * that is earlier), to the end of the current minute. */
 export function defaultRange(now: number): { from: number; to: number } {
   const to = Math.floor(now / 60_000) * 60_000 + 59_999;
-  return { from: to + 1 - DEFAULT_RANGE_HOURS * HOUR_MS, to };
+  return { from: Math.min(HISTORY_START_MS, to + 1 - DEFAULT_RANGE_HOURS * HOUR_MS), to };
 }
 
 export function hasClip(event: HistoryEvent): boolean {
-  return typeof event.clip === "string" && event.clip.length > 0;
+  const has = (v: string | null | undefined) => typeof v === "string" && v.length > 0;
+  return has(event.clip) || has(event.archiveClip);
 }
 
 /** Events in the range, newest first, before the class/status/clip filters. */
@@ -114,4 +122,19 @@ export function pageOf<T>(items: readonly T[], page: number, size: number): { it
   const pages = Math.max(1, Math.ceil(items.length / size));
   const at = Math.min(Math.max(0, page), pages - 1);
   return { items: items.slice(at * size, at * size + size), page: at, pages };
+}
+
+const ARCHIVE_DEDUPE_MS = 10_000;
+
+/** Node events plus PC-archived clips the node no longer has. An archived clip
+ * within 10 s of a node event that still has its own clip is dropped. */
+export function mergeArchive<T extends HistoryEvent>(events: readonly T[], archive: readonly T[]): T[] {
+  const withClip = events.filter((e) => typeof e.clip === "string" && e.clip.length > 0)
+    .map((e) => Date.parse(e.ts)).filter((t) => !Number.isNaN(t)).sort((x, y) => x - y);
+  const near = (t: number) => {
+    let lo = 0, hi = withClip.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (withClip[mid] < t) lo = mid + 1; else hi = mid; }
+    return [lo - 1, lo].some((i) => i >= 0 && i < withClip.length && Math.abs(withClip[i] - t) <= ARCHIVE_DEDUPE_MS);
+  };
+  return [...events, ...archive.filter((a) => !near(Date.parse(a.ts)))];
 }

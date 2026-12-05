@@ -13,7 +13,7 @@ import { HistoryFilters, type FilterState } from "@/components/history/HistoryFi
 import { ApiError, fetchEventHistory } from "@/lib/api";
 import type { NodeOption } from "@/lib/nodes";
 import {
-  applyFilter, countByClass, defaultRange, fromLocalInput, hasClip, inRange, pageOf, statusesOf,
+  applyFilter, countByClass, defaultRange, fromLocalInput, hasClip, inRange, mergeArchive, pageOf, statusesOf,
   toLocalInput, type HistoryEvent,
 } from "@/lib/history";
 
@@ -151,8 +151,15 @@ function useHistory(nodeId: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled || loadedFor === request) return;
     const controller = new AbortController();
-    fetchEventHistory<HistoryEvent>(nodeId, controller.signal)
-      .then((events) => {
+    Promise.all([
+      fetchEventHistory<HistoryEvent>(nodeId, controller.signal),
+      // PC-archived clips are optional: a failure here never hides node events.
+      fetch(`/api/history/archive?node=${encodeURIComponent(nodeId)}`, { signal: controller.signal })
+        .then((r) => (r.ok ? (r.json() as Promise<HistoryEvent[]>) : []))
+        .catch(() => [] as HistoryEvent[]),
+    ])
+      .then(([nodeEvents, archive]) => {
+        const events = mergeArchive(nodeEvents, archive);
         const at = Date.now();
         historyCache.set(nodeId, { events, at });
         setResult({ request, events, at, error: null });
